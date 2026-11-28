@@ -41,7 +41,7 @@ Run from `archive/`:
 | §6.5 identity binding, 120 trials | `experiments/results/identity_binding_vm_formal_final2_20261028/` | the run's own `verify_identity_binding.py` (passes 120/120 against `trials_sha256`) | `cd experiments/results/identity_binding_vm_formal_final2_20261028 && python verify_identity_binding.py` |
 | §6.6.3 live agent | `experiments/results/agent_react_loop_20261029_*/` | `audits/2026-11-03-verification/verify_live_agent_replay.py` (recomputes denials, completion and transition invariants from each trial's step log) | `python audits/2026-11-03-verification/verify_live_agent_replay.py` |
 
-`verify_fair_bpf_nogate.py` neutralises **only** `verify_source_bundle` and prints the two statuses separately. The neutralisation is needed for the retired `results_formal_*` runs, whose records list an earlier generation of four harness files; it is not needed for the reported `results_matched_*` runs, whose 20 recorded source hashes all verify (checked directly: `verify_source_bundle` returns PASS for `results_matched_late_20261028` and `results_matched_fp10_20261028`, and fails at `run_fair_race_bpf.py` for `results_formal_late_20261028`). It is a data check, not a provenance pass for the historical runs. All raw per-trial records, kernel logs, and intermediate audit ledgers are validated against their original SHA-256 hashes in `FILE_MANIFEST.json`.
+`verify_fair_bpf_nogate.py` neutralises **only** `verify_source_bundle` and prints the two statuses separately. The neutralisation is needed for the retired `results_formal_*` runs, whose records list an earlier generation of four harness files; it is not needed for the reported `results_matched_*` runs, whose 20 recorded source hashes all verify (checked directly: `verify_source_bundle` returns PASS for `results_matched_late_20261028` and `results_matched_fp10_20261028`, and fails on a harness entry for `results_formal_late_20261028`, the reported file depending on key order). It is a data check, not a provenance pass for the historical runs. All raw per-trial records, kernel logs, and intermediate audit ledgers are validated against their original SHA-256 hashes in `FILE_MANIFEST.json`.
 
 ## C. Claim ledger
 
@@ -64,6 +64,12 @@ A `summary` basis means the number agrees with the shipped summary; it is **not*
 ## D. Gaps — stated, not worked around
 
 1. **Four harness files differ from the retired generation's records, not from the reported runs' records.** `run_fair_race_bpf.py`, `scoped_workflow_experiment.py`, `bench_opa_workload_bpf.py`, and `core/independent_evidence.py` in `experiments/fair_bpf_baseline/` match **exactly** the SHA-256 recorded by the five `results_matched_*_20261028` runs and by the three `results_cost_matched_seed2026110*` runs, and `verify_source_bundle` passes with 20/20 files for those runs. They differ only from the hashes recorded by the retired `results_formal_*` and `results_cost_seed2026102*` generations (recorded `033c32ff…`, `ada3a3c8…`, `1a33893e…`, `2eb47903…` respectively), which contribute no number to the paper (see gap 2). Recorded hashes were not edited.
+
+`verify_source_bundle` skips a recorded path that is absent from the bundle and asserts only that at least
+one file was checked, so the returned count, not the PASS, is what bounds coverage. For each reported run
+the call returns 20 and the run records 20 source entries, so every recorded file was located and matched;
+in the retired generation the 16 non-harness entries match and the four harness entries differ, which is
+where the assertion stops.
 
 Minimal reproduction without the full verifier (the four harness files and `verify_fair_workload.py` ship
 in the archive under `experiments/fair_bpf_baseline/`):
