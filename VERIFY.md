@@ -63,10 +63,12 @@ A `summary` basis means the number agrees with the shipped summary; it is **not*
 
 ## D. Gaps — stated, not worked around
 
-1. **Four harness files differ from the retired generation's records, not from the reported runs' records.** `run_fair_race_bpf.py`, `scoped_workflow_experiment.py`, `bench_opa_workload_bpf.py`, and `core/independent_evidence.py` in `experiments/fair_bpf_baseline/` match **exactly** the SHA-256 recorded by the five `results_matched_*_20261028` runs and by the three `results_cost_matched_seed2026110*` runs, and `verify_source_bundle` passes with 20/20 files for those runs. They differ only from the hashes recorded by the retired `results_formal_*` and `results_cost_seed2026102*` generations (recorded `033c32ff…`, `ada3a3c8…`, `1a33893e…`, `2eb47903…` respectively), which contribute no number to the paper (see gap 2). Recorded hashes were not edited.
+1. **Four harness files differ from the retired generation's records, not from the reported runs' records.** `run_fair_race_bpf.py`, `scoped_workflow_experiment.py`, `bench_opa_workload_bpf.py`, and `core/independent_evidence.py` in `experiments/fair_bpf_baseline/` match **exactly** every SHA-256 recorded for them by the reported runs: all five `results_matched_*_20261028` runs record all four, and the three `results_cost_matched_seed2026110*` runs record two of the four (`bench_opa_workload_bpf.py`, `core/independent_evidence.py`), which also match. `verify_source_bundle` returns 20 of 20 entries for each outcome run, so nothing recorded was skipped there. They differ only from the hashes recorded by the retired `results_formal_*` and `results_cost_seed2026102*` generations (recorded `033c32ff…`, `ada3a3c8…`, `1a33893e…`, `2eb47903…` respectively), which contribute no number to the paper (see gap 2). Recorded hashes were not edited.
 
-**Counts and path aliases.** Each run records 20 entries, but two C sources are recorded twice, once
-under a relative and once under an absolute path, so the 20 entries resolve to **18 unique files**. The
+**Counts and path aliases.** Each *outcome* run (`results_matched_*`) records 20 entries, but two C
+sources are recorded twice, once under a relative and once under an absolute path, so those 20 entries
+resolve to **18 unique files**. Each *cost* run (`results_cost_matched_seed2026110*`) records 5 entries
+and 5 unique files. The
 `results_cost_seed2026102*` family records only two of the four harness files
 (`bench_opa_workload_bpf.py`, `core/independent_evidence.py`) and carries the same superseded values as
 `results_formal_*`; the other two harness files are not recorded there at all.
