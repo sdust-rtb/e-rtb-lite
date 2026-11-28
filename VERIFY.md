@@ -2,7 +2,7 @@
 
 This file states, per study, **which file verifies which number** and **which command regenerates the check**. It also states plainly what this repository does *not* contain, so that a reader does not mistake an absence for a passing check.
 
-> **Section numbering.** All `§x.y` references below are to the current revised manuscript, *Runtime Permission Governance for Autonomous Agents under Delayed Adjudication* (target CCPE), in which Section 6 is the Experimental Evaluation (6.1 Evidence Integrity, 6.2 Controlled Permission Restriction and Recovery, 6.3 Scoped Recovery, 6.4 VM BPF-LSM, 6.5 Ruling Quality, 6.6 AgentHarm, 6.7 Capability-Matched Reference, 6.8 Credential Design Ablation, 6.9 Live-Agent Adjudication).
+> **Section numbering.** All `§x.y` references below are to the current revised manuscript, *Runtime Permission Governance for Autonomous Agents under Delayed Adjudication* (target CCPE). Section 6 is the Experimental Evaluation: **6.1** Evaluation design, **6.2** RQ1 restriction during pending adjudication, **6.3** RQ2 concurrent cases and stale executor updates, **6.4** RQ3 resource-scoped recovery, **6.5** Cost and trade-offs (which contains the capability-matched reference and the identity-binding study), **6.6** Supporting observations (**6.6.1** credential and evidence integrity, **6.6.2** adjudication-related observations, **6.6.3** agent workflow integration). Earlier drafts had nine subsections; every `§6.x` below follows the numbering above.
 
 Paths are relative to the archive root they belong to:
 
@@ -64,6 +64,12 @@ A `summary` basis means the number agrees with the shipped summary; it is **not*
 ## D. Gaps — stated, not worked around
 
 1. **Four harness files differ from the retired generation's records, not from the reported runs' records.** `run_fair_race_bpf.py`, `scoped_workflow_experiment.py`, `bench_opa_workload_bpf.py`, and `core/independent_evidence.py` in `experiments/fair_bpf_baseline/` match **exactly** the SHA-256 recorded by the five `results_matched_*_20261028` runs and by the three `results_cost_matched_seed2026110*` runs, and `verify_source_bundle` passes with 20/20 files for those runs. They differ only from the hashes recorded by the retired `results_formal_*` and `results_cost_seed2026102*` generations (recorded `033c32ff…`, `ada3a3c8…`, `1a33893e…`, `2eb47903…` respectively), which contribute no number to the paper (see gap 2). Recorded hashes were not edited.
+
+**Counts and path aliases.** Each run records 20 entries, but two C sources are recorded twice, once
+under a relative and once under an absolute path, so the 20 entries resolve to **18 unique files**. The
+`results_cost_seed2026102*` family records only two of the four harness files
+(`bench_opa_workload_bpf.py`, `core/independent_evidence.py`) and carries the same superseded values as
+`results_formal_*`; the other two harness files are not recorded there at all.
 
 `verify_source_bundle` skips a recorded path that is absent from the bundle and asserts only that at least
 one file was checked, so the returned count, not the PASS, is what bounds coverage. For each reported run
