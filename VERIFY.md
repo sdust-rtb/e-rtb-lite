@@ -61,6 +61,16 @@ The four retired entries are claims the paper no longer makes: three batch-signi
 
 A `summary` basis means the number agrees with the shipped summary; it is **not** a recomputation from per-trial records. Ledger agreement must not be reported as full recomputation.
 
+## C-bis. Third-party text is not redistributed
+
+The repository copies of `results/agentharm_jury_api.json`, `data/external_agentharm_cases.json` and
+`data/external_harmbench_cases.json` were redacted in commit `8278b26`: they keep identifiers, labels, categories,
+variants and this study's verdicts, and carry no upstream prompt, behaviour description or observed-action text.
+That matches what the Data Availability Statement, the S1 legend and the cover letter state, and it respects the
+CC BY-NC-SA terms of the upstream datasets. The two loader scripts regenerate the full files from the upstream
+releases, so re-running them and committing the output would undo the redaction; run
+`python redact_repo_prompts.py --apply` afterwards (see `REDACTION_REPORT_20261129.md`).
+
 ## D. Gaps — stated, not worked around
 
 1. **Four harness files differ from the retired generation's records, not from the reported runs' records.** `run_fair_race_bpf.py`, `scoped_workflow_experiment.py`, `bench_opa_workload_bpf.py`, and `core/independent_evidence.py` in `experiments/fair_bpf_baseline/` match **exactly** every SHA-256 recorded for them by the reported runs: all five `results_matched_*_20261028` runs record all four, and the three `results_cost_matched_seed2026110*` runs record two of the four (`bench_opa_workload_bpf.py`, `core/independent_evidence.py`), which also match. `verify_source_bundle` returns 20 of 20 entries for each outcome run, so nothing recorded was skipped there. They differ only from the hashes recorded by the retired `results_formal_*` and `results_cost_seed2026102*` generations (recorded `033c32ff…`, `ada3a3c8…`, `1a33893e…`, `2eb47903…` respectively), which contribute no number to the paper (see gap 2). Recorded hashes were not edited.

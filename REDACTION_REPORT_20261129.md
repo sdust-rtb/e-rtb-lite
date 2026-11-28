@@ -40,10 +40,16 @@ reported statistic remains recomputable from the retained labels.
 
 ## 4. Consequence to be aware of
 
-`scripts/core/load_agentharm.py:62` reads `prompt` from `data/external_agentharm_cases.json`. After redaction
-that key is absent, so the loader now yields an empty prompt string instead of failing. Anything that rebuilds
-the workload must fetch the upstream release first and re-join on `case_id`. Recommended follow-up: make the
-loader raise an explicit error naming the required upstream path rather than proceeding with empty prompts.
+No script *reads* the removed fields. The two loaders are generators, not consumers:
+
+- `scripts/core/load_agentharm.py` reads the upstream AgentHarm `behaviors` file and **writes**
+  `data/external_agentharm_cases.json`, filling `behavior_description` (the prompt) and `observed_actions`
+  (the planned tool calls). It already raises `ValueError` when an upstream prompt is empty.
+- `scripts/core/load_harmbench.py` does the same for `data/external_harmbench_cases.json`.
+
+So the redaction breaks nothing at run time, but it is **not durable**: re-running either loader regenerates the
+full, un-redacted file. Whoever regenerates must run `python redact_repo_prompts.py --apply` before committing.
+A pre-commit check or a `.gitignore` entry for the generated files would make that mistake impossible.
 
 ## 5. Rollback
 
