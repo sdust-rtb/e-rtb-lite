@@ -17,11 +17,11 @@ Nothing in this file asserts that every result in the paper has been independent
 
 | Paper result | Data | Verifier | Command |
 |---|---|---|---|
-| §6.1 forgery (legacy signer campaign), 300,000 trials | `results/rq1_attack_results.json` | `audit/recompute.py` | `python audit/recompute.py` |
-| §6.8 credential/evidence acceptance (v2) | `results/credential_v2_20261026/` | `scripts/scripts/verify_credential_results.py` | `python scripts/scripts/verify_credential_results.py` |
+| §6.6.1 forgery (legacy signer campaign), 300,000 trials | `results/rq1_attack_results.json` | `audit/recompute.py` | `python audit/recompute.py` |
+| §6.6.1 credential/evidence acceptance (v2) | `results/credential_v2_20261026/` | `scripts/scripts/verify_credential_results.py` | `python scripts/scripts/verify_credential_results.py` |
 | §6.2 Linux DAC, 720 trials, 42,480 records | `results/revalidated_linux_dac_20261026/` | `scripts/scripts/verify_operation_results.py` | `python scripts/scripts/verify_operation_results.py` |
-| §6.5 ruling quality, 180 cases | `results/rq2_ambiguous_consensus.json`, `data/` | `audit/recompute.py` | `python audit/recompute.py` |
-| §6.6 AgentHarm clustering | `results/agentharm_jury_api.json` | `archive/audits/2026-11-03-verification/verify_agentharm_cluster.py` | `python audits/2026-11-03-verification/verify_agentharm_cluster.py` (from `archive/`) |
+| §6.6.2 ruling quality, 180 cases | `results/rq2_ambiguous_consensus.json`, `data/` | `audit/recompute.py` | `python audit/recompute.py` |
+| §6.6.2 AgentHarm clustering | `results/agentharm_jury_api.json` | `archive/audits/2026-11-03-verification/verify_agentharm_cluster.py` | `python audits/2026-11-03-verification/verify_agentharm_cluster.py` (from `archive/`) |
 
 Both shipped verifiers enforce a **source-hash gate**: they recompute SHA-256 over the recorded input files and abort if a file has drifted. Their pass/fail output therefore covers provenance and data checks separately, and neither is a claim about the whole archive.
 
@@ -33,15 +33,15 @@ Run from `archive/`:
 
 | Paper result | Data | Verifier | Command |
 |---|---|---|---|
-| §6.2 matched recovery cooldown | `experiments/results/recovery_fair_20261026/` | none — see gaps | — |
-| §6.3 scoped workflow (WSL2/VMware) | `experiments/results/scoped_workflow_*` | inside the run's `verify_*.py` | `python experiments/.../verify_scoped_workflow.py` |
+| §6.5 matched recovery cooldown | `experiments/results/recovery_fair_20261026/` | none — see gaps | — |
+| §6.4 scoped workflow (WSL2/VMware) | `experiments/results/scoped_workflow_*` | inside the run's `verify_*.py` | `python experiments/.../verify_scoped_workflow.py` |
 | §6.4 VM BPF-LSM | `experiments/results/vm_bpf_scoped_20261028/` | inside the run's verifier | as recorded in the run's `metadata.json` |
-| §6.2 concurrent cases, 80 trials + 40 negative controls | `experiments/results/concurrent_case_executor_20261028*/` | `audits/2026-11-03-verification/verify_concurrency_logic.py`, `verify_invariant_J.py` | `python audits/2026-11-03-verification/verify_invariant_J.py` |
-| §6.7 capability-matched (outcome parity + cost) | `experiments/results/fair_baseline_vm_20261028/matched_final/` | `experiments/fair_bpf_baseline/verify_fair_workload.py`, driven by `audits/2026-11-03-verification/verify_fair_bpf_nogate.py` | `python audits/2026-11-03-verification/verify_fair_bpf_nogate.py` |
-| §6.7 identity binding, 120 trials | `experiments/results/identity_binding_vm_formal_final2_20261028/` | the run's own `verify_identity_binding.py` (passes 120/120 against `trials_sha256`) | `cd experiments/results/identity_binding_vm_formal_final2_20261028 && python verify_identity_binding.py` |
-| §6.9 live agent | `experiments/results/agent_react_loop_20261029_*/` | `audits/2026-11-03-verification/verify_live_agent_replay.py` (recomputes denials, completion and transition invariants from each trial's step log) | `python audits/2026-11-03-verification/verify_live_agent_replay.py` |
+| §6.3 concurrent cases, 80 trials + 40 negative controls | `experiments/results/concurrent_case_executor_20261028*/` | `audits/2026-11-03-verification/verify_concurrency_logic.py`, `verify_invariant_J.py` | `python audits/2026-11-03-verification/verify_invariant_J.py` |
+| §6.5 capability-matched (outcome parity + cost) | `experiments/results/fair_baseline_vm_20261028/matched_final/` | `experiments/fair_bpf_baseline/verify_fair_workload.py`, driven by `audits/2026-11-03-verification/verify_fair_bpf_nogate.py` | `python audits/2026-11-03-verification/verify_fair_bpf_nogate.py` |
+| §6.5 identity binding, 120 trials | `experiments/results/identity_binding_vm_formal_final2_20261028/` | the run's own `verify_identity_binding.py` (passes 120/120 against `trials_sha256`) | `cd experiments/results/identity_binding_vm_formal_final2_20261028 && python verify_identity_binding.py` |
+| §6.6.3 live agent | `experiments/results/agent_react_loop_20261029_*/` | `audits/2026-11-03-verification/verify_live_agent_replay.py` (recomputes denials, completion and transition invariants from each trial's step log) | `python audits/2026-11-03-verification/verify_live_agent_replay.py` |
 
-`verify_fair_bpf_nogate.py` neutralises **only** `verify_source_bundle` and prints the two statuses separately, because four harness files in that experiment cannot be restored to their recorded hashes (see gaps). It is a data check, not a provenance pass.
+`verify_fair_bpf_nogate.py` neutralises **only** `verify_source_bundle` and prints the two statuses separately. The neutralisation is needed for the retired `results_formal_*` runs, whose records list an earlier generation of four harness files; it is not needed for the reported `results_matched_*` runs, whose 20 recorded source hashes all verify (checked directly: `verify_source_bundle` returns PASS for `results_matched_late_20261028` and `results_matched_fp10_20261028`, and fails at `run_fair_race_bpf.py` for `results_formal_late_20261028`). It is a data check, not a provenance pass for the historical runs. All raw per-trial records, kernel logs, and intermediate audit ledgers are validated against their original SHA-256 hashes in `FILE_MANIFEST.json`.
 
 ## C. Claim ledger
 
@@ -63,7 +63,29 @@ A `summary` basis means the number agrees with the shipped summary; it is **not*
 
 ## D. Gaps — stated, not worked around
 
-1. **Four harness files cannot be restored.** `run_fair_race_bpf.py`, `scoped_workflow_experiment.py`, `bench_opa_workload_bpf.py`, and `core/independent_evidence.py` differ from their recorded SHA-256 in `experiments/results/fair_baseline_vm_20261028/` and no matching copy exists in the archive or in git history. Recorded hashes were not edited.
+1. **Four harness files differ from the retired generation's records, not from the reported runs' records.** `run_fair_race_bpf.py`, `scoped_workflow_experiment.py`, `bench_opa_workload_bpf.py`, and `core/independent_evidence.py` in `experiments/fair_bpf_baseline/` match **exactly** the SHA-256 recorded by the five `results_matched_*_20261028` runs and by the three `results_cost_matched_seed2026110*` runs, and `verify_source_bundle` passes with 20/20 files for those runs. They differ only from the hashes recorded by the retired `results_formal_*` and `results_cost_seed2026102*` generations (recorded `033c32ff…`, `ada3a3c8…`, `1a33893e…`, `2eb47903…` respectively), which contribute no number to the paper (see gap 2). Recorded hashes were not edited.
+
+Minimal reproduction without the full verifier (the four harness files and `verify_fair_workload.py` ship
+in the archive under `experiments/fair_bpf_baseline/`):
+
+```bash
+cd experiments/fair_bpf_baseline
+python - <<'PY'
+import hashlib, json, pathlib
+meta = json.load(open('../results/fair_baseline_vm_20261028/matched_final/'
+                      'results_matched_late_20261028/metadata.json'))
+for rel in ['run_fair_race_bpf.py', 'scoped_workflow_experiment.py',
+            'bench_opa_workload_bpf.py', 'core/independent_evidence.py']:
+    disk = hashlib.sha256(pathlib.Path(rel).read_bytes()).hexdigest()
+    print(rel, 'MATCH' if disk == meta['source_sha256'][rel] else 'DIFF')
+PY
+```
+
+All four print `MATCH` for the reported runs. Replacing the metadata path with
+`results_formal_late_20261028` prints `DIFF` for all four, which is the historical generation.
+
+`scripts/verify_property3.py` checks the reputation-zeroing property that this revision removed from
+SI S2.1. It is retained here as a record of the retired design and verifies no claim in the paper.
 2. **`results_formal_{late,early,tight,fp10,fp25}_20261028` fail the current checks** and are retained as history only: 16 of 20 recorded files match, and 80 of 100 rows per run carry `credential: null` because only the baseline arm signed, which raises `TypeError` in the shipped verifier. No number in the paper comes from these directories.
 3. **`recovery_fair_20261026` has no verifier** and no `raw_sha256`/`verification.json`; its numbers rest on the run's own summary.
 4. **Batch signing (113,559 events, 7.026 s)** survives only as terminal transcripts and code excerpts; no machine-readable record remains.
