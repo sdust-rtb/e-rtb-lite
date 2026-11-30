@@ -21,7 +21,7 @@ Nothing in this file asserts that every result in the paper has been independent
 | §6.6.1 credential/evidence acceptance (v2) | `results/credential_v2_20261026/` | `scripts/scripts/verify_credential_results.py` | `python scripts/scripts/verify_credential_results.py` |
 | §6.2 Linux DAC, 720 trials, 42,480 records | `results/revalidated_linux_dac_20261026/` | `scripts/scripts/verify_operation_results.py` | `python scripts/scripts/verify_operation_results.py` |
 | §6.6.2 ruling quality, 180 cases | `results/rq2_ambiguous_consensus.json`, `data/` | `audit/recompute.py` | `python audit/recompute.py` |
-| §6.6.2 AgentHarm clustering | `results/agentharm_jury_api.json` | `archive/audits/2026-11-03-verification/verify_agentharm_cluster.py` | `python audits/2026-11-03-verification/verify_agentharm_cluster.py` (from `archive/`) |
+| §6.6.2 AgentHarm aggregate | `experiments/results/agentharm_jury_aggregate.json` | aggregate-only integrity record; per-case recomputation intentionally unavailable | inspect JSON and `FILE_MANIFEST.json` |
 
 Both shipped verifiers enforce a **source-hash gate**: they recompute SHA-256 over the recorded input files and abort if a file has drifted. Their pass/fail output therefore covers provenance and data checks separately, and neither is a claim about the whole archive.
 
@@ -61,15 +61,11 @@ The four retired entries are claims the paper no longer makes: three batch-signi
 
 A `summary` basis means the number agrees with the shipped summary; it is **not** a recomputation from per-trial records. Ledger agreement must not be reported as full recomputation.
 
-## C-bis. Third-party text is not redistributed
+## C-bis. AgentHarm rows are not shipped
 
-The repository copies of `results/agentharm_jury_api.json`, `data/external_agentharm_cases.json` and
-`data/external_harmbench_cases.json` were redacted in commit `8278b26`: they keep identifiers, labels, categories,
-variants and this study's verdicts, and carry no upstream prompt, behaviour description or observed-action text.
-That matches what the Data Availability Statement, the S1 legend and the cover letter state, and it respects the
-CC BY-NC-SA terms of the upstream datasets. The two loader scripts regenerate the full files from the upstream
-releases, so re-running them and committing the output would undo the redaction; run
-`python redact_repo_prompts.py --apply` afterwards (see `REDACTION_REPORT_20261129.md`).
+The archive excludes both `results/agentharm_jury_api.json` and `data/external_agentharm_cases.json`, as well as the per-case verifier that consumes them. It distributes only `experiments/results/agentharm_jury_aggregate.json`, the field schema, and a reader-side source-snapshot validator. The rates are therefore not independently recomputable from S1; the aggregate is an integrity-recorded report of the historical run, not a substitute for withheld rows.
+
+The repository keeps the two redacted per-case files for local reruns: they carry identifiers, labels, categories and this study's verdicts, and no upstream prompt or behaviour text. The archive and the repository therefore differ in scope on purpose: the archive withholds the rows, the repository keeps the redacted form.
 
 ## D. Gaps — stated, not worked around
 
