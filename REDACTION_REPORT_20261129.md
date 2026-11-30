@@ -2,6 +2,8 @@
 
 **Date:** 2026-11-29
 **Scope:** three tracked data files in `sdust-rtb/e-rtb-lite`
+> **Status (2026-11-30):** superseded. The three files named below were subsequently removed from the repository tree altogether; the redaction step recorded here explains how the text was first stripped. See `VERIFY.md` §C-bis for the current state.
+
 **Trigger:** the Data Availability Statement, the S1 legend and the cover letter all state that no upstream
 prompt or behaviour text is redistributed, but the repository copy still contained it while the S1 archive copy
 did not.

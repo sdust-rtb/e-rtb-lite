@@ -11,7 +11,7 @@
 | eBPF 实际采集 | `results/ebpf_15s.jsonl`、`ebpf_600s.jsonl.gz`、`ebpf_events.json` | `ebpf_probe.py`、`rq2/ebpf_runner.py`（相关采集实现） | 前两组分别保存 3,116、88,805 条事件及汇总；300 秒另一组 total=27,768、样本5,000。不同采集运行不能拼接成同一次签名闭环。 |
 | 双观测、突发和共同原因丢失 | `results/rq2_real_dual_obs*.json`、`rq2_dual_obs_bursty.json`、`rq2_dual_obs_common_cause.json` | `rq2/dual_observation.py`、`dual_obs_bursty.py`、`dual_obs_common_cause.py` | 已采集基线上的丢失模拟/后处理；不能统称部署中同时运行双探针的效果。 |
 | 180 案件裁决质量 | `results/rq2_jury_results.json`、`rq2_jury_cases_raw.json`、`rq2_single_juror_stats.json`、`rq2_bootstrap_mcnemar.json` | `rq2/jury_quality_real.py`、`single_juror_stats.py`、`bootstrap_jury.py` | 存有逐模型响应与票型；用于裁决质量和配对统计。规则参与者的 Python 实现不能标成真实 OPA/Rego 调用耗时。 |
-| AgentHarm 352 例 | `results/agentharm_jury_api.json` | `rq2/agentharm_jury_api.py` | 文本判别基准，不等于实际工具攻击阻断，也不证明 Rego 否决收益。 |
+| AgentHarm 352 例 | `results/agentharm_jury_aggregate.json`（聚合；逐例行扣留） | `rq2/agentharm_jury_api.py`（本地重建） | 文本判别基准，不等于实际工具攻击阻断，也不证明 Rego 否决收益。 |
 | 50 轮、929.574 ms、50 次撤销 | `results/e2e_real_20260512_152042.json`；其他 `*e2e*real*.json` 留有不同运行 | 原驱动归档：`../audits/2026-10-26-core-timing/before-repair/end_to_end_e2e.py` | 主文件为聚合统计，缺少其50轮明细。原计时止于内存撤销状态，非真实操作被拒绝；真实 LLM 调用记录与真实采集记录分别保留。 |
 | 6.8 μs / 组件开销 | `results/rq3_benchmark_results.json` | `rq3/micro_benchmark.py` | 风险项调用 Python RiskEngine，不能写为 OPA runtime 性能。 |
 | 约 14,000–15,500 events/s | `results/rq3_stress_results.json` | `rq3/stress_test.py` | 共享 signer、每线程尽快提交500事件的饱和负载；不是50 events/s/agent 的限速负载。需保留尾延迟。 |

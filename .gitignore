@@ -1,0 +1,5 @@
+
+# Per-case third-party derived rows are not distributed (see VERIFY.md C-bis)
+results/agentharm_jury_api.json
+data/external_agentharm_cases.json
+data/external_harmbench_cases.json

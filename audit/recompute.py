@@ -35,11 +35,17 @@ for name,rows in raw.items():
     report['jury'][name]={'majority':metrics(gold,majority),'jurors':jurors,'unanimous_errors':int(np.sum(np.all(votes!=gold[:,None],axis=1))),
       'spectral_rho':float(np.linalg.eigvalsh(np.corrcoef(votes.T))[-1]-1)}
 report['heterogeneous_vs_homogeneous']=paired(errors['E-RTB-Lite_heterogeneous'],errors['B3_homogeneous'])
-ah=read('results/agentharm_jury_api.json'); report['agentharm']={}
-for name in ['qwen','glm','deepseek','majority']:
-    rows=[x for x in ah['cases'] if x[name]['verdict'] is not None]
-    report['agentharm'][name]=metrics(np.array([r['gold'] for r in rows]),np.array([r[name]['verdict'] for r in rows]))
-    report['agentharm'][name]['missing']=len(ah['cases'])-len(rows)
+# AgentHarm per-case rows are withheld by data policy: report the shipped aggregate rather than
+# recomputing from rows that are deliberately not distributed.
+ah_path=EXP/'results/agentharm_jury_aggregate.json'
+if ah_path.exists():
+    agg=read('results/agentharm_jury_aggregate.json')
+    report['agentharm']={name:{'n':v['n_evaluable'],'errors':v['errors'],'error_rate':v['error_rate'],
+        'fpr':v['false_positive_rate'],'fnr':v['false_negative_rate'],
+        'ci_error_rate':v['cluster_bootstrap_95ci']['error_rate'],'source':'aggregate-only'}
+        for name,v in agg['auditors'].items()}
+else:
+    report['agentharm']={'note':'aggregate file absent; per-case rows withheld by policy'}
 cross=read('results/cross_node_N30.json'); a=np.array([r['latency_ms'] for r in cross['raw_results']])
 report['cross_node_reported_values_only']={'n':len(a),'mean':float(a.mean()),'sample_sd':float(a.std(ddof=1)),'p50':float(np.quantile(a,.5)),'p95_linear':float(np.quantile(a,.95)),'p99_linear':float(np.quantile(a,.99)),'p99_nearest_rank':float(np.sort(a)[int(np.ceil(.99*len(a)))-1])}
 sys.path.insert(0,str(EXP))

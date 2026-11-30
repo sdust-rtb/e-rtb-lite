@@ -16,7 +16,7 @@
 |10 / `tbl:dualobs`|汇总与代码核对|rq2/ebpf_runner.py；results/rq2_real_dual_obs.json|两路检测均为独立随机丢失模拟；LSM99%是假设。50%丢失三行均值 .500171/.989953/.994921；CI半宽 .001152/.000173/.000129。修正百分比端点；无每轮数组，无法独立重建CI。删除无对应行的无损99.51%。|
 |11 / `tbl:jury`|逐例重算|data/arbitration_cases.json；results/rq2_jury_cases_raw.json；recomputed.json|240=180有标签+60null；180为60 DV+60 DC+60 MS。多数错误6/27/4；rho1.443849/1.369201/1.448036吻合；FP/N、FN/N不能叫FPR/FNR。|
 |12 / `tbl:single_juror`|逐例重算|同上；rq2/single_juror_stats.py|全部错误数与CP区间吻合；GLM对异构多数b=c=2，修正连续性校正后p=1，不是.617。其余保留；检验双侧、探索性、未多重校正。|
-|13 / `tbl:agentharm`|逐例重算|results/agentharm_jury_api.json；rq2/agentharm_jury_api.py|Qwen129/352、GLM64/351(缺1良性)、DeepSeek73/352、多数92/352；FPR/FNR为类别分母。缺响应时按有效票投票、平票良性，已披露。|
+|13 / `tbl:agentharm`|聚合报告（逐例行不随仓库分发）|results/agentharm_jury_aggregate.json|Qwen129/352、GLM64/351(缺1良性)、DeepSeek73/352、多数92/352；FPR/FNR为类别分母。缺响应时按有效票投票、平票良性，已披露。|
 |14 / `tbl:ambig`|模型来源核对|rq2/ambiguous_analysis.py；results/rq2_ambiguous_consensus.json|29.5%不是60例真实投票，也不是bootstrap；100000×60的参数Monte Carlo，规则是Bernoulli(.2)，同构100%由构造强制。删除经验CI与假共识保护结论。|
 |15 / `tbl:perf`|历史汇总一致、计时语义修正|rq3/micro_benchmark.py；results/rq3_benchmark_results.json|5×3分位数吻合。HMAC仅摘要；Ed25519验证=随机新消息+无效签名异常路径；signer不含前置MAC和后置接收。无逐次计时，不可重建quantile。|
 |16 / `tbl:concurrent`|历史汇总一致、负载修正|rq3/stress_test.py；results/rq3_stress_results.json|1/5/10/20/50线程各500事件，无50eps限速；吞吐/P50/P95吻合。P99最高71386.2us补入正文。单次短跑非稳态容量。|

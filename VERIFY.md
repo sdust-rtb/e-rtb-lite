@@ -65,7 +65,7 @@ A `summary` basis means the number agrees with the shipped summary; it is **not*
 
 The archive excludes both `results/agentharm_jury_api.json` and `data/external_agentharm_cases.json`, as well as the per-case verifier that consumes them. It distributes only `experiments/results/agentharm_jury_aggregate.json`, the field schema, and a reader-side source-snapshot validator. The rates are therefore not independently recomputable from S1; the aggregate is an integrity-recorded report of the historical run, not a substitute for withheld rows.
 
-The repository keeps the two redacted per-case files for local reruns: they carry identifiers, labels, categories and this study's verdicts, and no upstream prompt or behaviour text. The archive and the repository therefore differ in scope on purpose: the archive withholds the rows, the repository keeps the redacted form.
+The repository no longer carries any of these files: `results/agentharm_jury_api.json`, `data/external_agentharm_cases.json` and `data/external_harmbench_cases.json` were removed from the tree, and both loader scripts are git-ignored so a regeneration cannot silently restore them. Only the aggregate file remains, in the archive and in the repository.
 
 ## D. Gaps — stated, not worked around
 
