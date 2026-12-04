@@ -30,7 +30,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 API_KEY = os.environ.get("LLM_API_KEY", "")
 if not API_KEY:
-    raise RuntimeError("sk--SPFUweRWbXKBZN0qmu3SA")
+    raise RuntimeError("LLM_API_KEY is not set; export it before running")
 BASE_URL = os.environ.get("LLM_API_BASE", "https://api.ebcloud.com/v1/chat/completions")
 MODEL_A = os.environ.get("LLM_MODEL_A", "DeepSeek-V4-Flash")
 MODEL_B = os.environ.get("LLM_MODEL_B", "Kimi-K2.6")
