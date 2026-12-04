@@ -3,3 +3,8 @@
 results/agentharm_jury_api.json
 data/external_agentharm_cases.json
 data/external_harmbench_cases.json
+
+# Local backups and bytecode are never distributed
+.redaction_backup_*/
+__pycache__/
+*.pyc

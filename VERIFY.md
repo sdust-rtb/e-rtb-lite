@@ -27,6 +27,8 @@ Both shipped verifiers enforce a **source-hash gate**: they recompute SHA-256 ov
 
 `scripts/verify_property3.py` checks Property 3 numerically; it is a property check, not a result verifier.
 
+**Prerequisites.** Python 3.10+ is enough for the repository verifiers except `audit/recompute.py`'s plotting path. The two concurrency verifiers (`verify_invariant_J.py`, `verify_concurrency_logic.py`) import the production governance state machine, which imports `cryptography` for Ed25519 signature checks; install it with `pip install cryptography` before running them. Without it they stop at import with `ModuleNotFoundError`, which is a dependency failure, not a verification result.
+
 ## B. Studies in the archived experiment tree
 
 Run from `archive/`:
@@ -41,7 +43,7 @@ Run from `archive/`:
 | §6.5 identity binding, 120 trials | `experiments/results/identity_binding_vm_formal_final2_20261028/` | the run's own `verify_identity_binding.py` (passes 120/120 against `trials_sha256`) | `cd experiments/results/identity_binding_vm_formal_final2_20261028 && python verify_identity_binding.py` |
 | §6.6.3 live agent | `experiments/results/agent_react_loop_20261029_*/` | `audits/2026-11-03-verification/verify_live_agent_replay.py` (recomputes denials, completion and transition invariants from each trial's step log) | `python audits/2026-11-03-verification/verify_live_agent_replay.py` |
 
-The VMware/BPF source snapshots are versioned separately under `experiments/source_snapshots/`; the snapshot verifier reports 5/5 per VMware schedule and 11/11 or 12/12 per BPF run. `verify_operation_results.py` and `verify_credential_results.py` enforce source-hash gates and require the matching recorded source generation; passing them on a drifted working tree is not expected.
+The VMware/BPF source snapshots are versioned separately under `experiments/source_snapshots/`; `verify_scoped_source_snapshots.py` reports 5/5 per VMware schedule, 11/11 or 12/12 per BPF run, and 3/3 sources plus 4/4 pinned result files for the concurrency run — 63/63 source entries and 4/4 result entries in total. Each snapshot directory is pinned by hash and is never overwritten by a later generation of the same file name. `verify_operation_results.py` and `verify_credential_results.py` enforce source-hash gates and require the matching recorded source generation; passing them on a drifted working tree is not expected.
 `verify_fair_bpf_nogate.py` neutralises **only** `verify_source_bundle` and prints the two statuses separately. The neutralisation is needed for the retired `results_formal_*` runs, whose records list an earlier generation of four harness files; it is not needed for the reported `results_matched_*` runs, whose 20 recorded source hashes all verify (checked directly: `verify_source_bundle` returns PASS for `results_matched_late_20261028` and `results_matched_fp10_20261028`, and fails on a harness entry for `results_formal_late_20261028`, the reported file depending on key order). It is a data check, not a provenance pass for the historical runs. All raw per-trial records, kernel logs, and intermediate audit ledgers are validated against their original SHA-256 hashes in `FILE_MANIFEST.json`.
 
 ## C. Claim ledger
@@ -119,6 +121,6 @@ SI S2.1. It is retained here as a record of the retired design and verifies no c
 
 ## E. Identifiers
 
-- The authoritative per-run identifier is `source_sha256` inside each run's `metadata.json`: it pins the code that produced that run, which is what the shipped verifiers check. Where a run also has `verification.json`, it carries a hash over the trial records (`trials_sha256`).
+- The authoritative per-run identifier is `source_sha256` inside each run's `metadata.json`: it pins the code that produced that run, which is what the shipped verifiers check. Where a run also has `verification.json`, it carries a hash over the trial records (`trials_sha256`). The concurrency run (`concurrent_case_executor_20261028_v5`) instead carries `raw_sha256` over `trials.jsonl`, `summary.json`, `overhead.json` and `negative_control.json`, plus a `source_snapshot` pointer to the archived code generation; `verify_scoped_source_snapshots.py` checks both sets.
 - The verification record for this revision is `audits/2026-11-03-verification/` (verifier scripts, `out/claim_ledger.json`, `PRESUBMISSION_CHECK_20261103.md`).
 - This file and `audit/verification/` postdate tag `v1.0.0`; a tag for the submitted revision should be cut when the package is frozen, since a repository tag is only meaningful once the file it names is committed.
