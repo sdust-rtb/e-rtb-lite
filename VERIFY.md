@@ -18,8 +18,8 @@ Nothing in this file asserts that every result in the paper has been independent
 | Paper result | Data | Verifier | Command |
 |---|---|---|---|
 | §6.6.1 forgery (legacy signer campaign), 300,000 trials | `results/rq1_attack_results.json` | `audit/recompute.py` | `python audit/recompute.py` |
-| §6.6.1 credential/evidence acceptance (v2) | `results/credential_v2_20261026/` | `scripts/scripts/verify_credential_results.py` | `python scripts/scripts/verify_credential_results.py` |
-| §6.2 Linux DAC, 720 trials, 42,480 records | `results/revalidated_linux_dac_20261026/` | `scripts/scripts/verify_operation_results.py` | `python scripts/scripts/verify_operation_results.py` |
+| §6.6.1 credential/evidence acceptance (v2) | `results/credential_v2_20261026/` | `scripts/scripts/verify_credential_results.py` | `python scripts/scripts/verify_credential_results.py results/credential_v2_20261026` |
+| §6.2 Linux DAC, 720 trials, 42,480 records | `results/revalidated_linux_dac_20261026/` | `scripts/scripts/verify_operation_results.py` | `python scripts/scripts/verify_operation_results.py results/revalidated_linux_dac_20261026` |
 | §6.6.2 ruling quality, 180 cases | `results/rq2_ambiguous_consensus.json`, `data/` | `audit/recompute.py` | `python audit/recompute.py` |
 | §6.6.2 AgentHarm aggregate | `experiments/results/agentharm_jury_aggregate.json` | aggregate-only integrity record; per-case recomputation intentionally unavailable | inspect JSON and `FILE_MANIFEST.json` |
 
@@ -34,13 +34,14 @@ Run from `archive/`:
 | Paper result | Data | Verifier | Command |
 |---|---|---|---|
 | §6.5 matched recovery cooldown | `experiments/results/recovery_fair_20261026/` | none — see gaps | — |
-| §6.4 scoped workflow (WSL2/VMware) | `experiments/results/scoped_workflow_*` | inside the run's `verify_*.py` | `python experiments/.../verify_scoped_workflow.py` |
-| §6.4 VM BPF-LSM | `experiments/results/vm_bpf_scoped_20261028/` | inside the run's verifier | as recorded in the run's `metadata.json` |
+| §6.4 scoped workflow (WSL2/VMware) | `experiments/results/scoped_workflow_*`, `vm_scoped_workflow_20261028/` | `audits/2026-11-03-verification/verify_claim_ledger.py` (E1–E5, K1–K3 from `trials.jsonl`) | `python audits/2026-11-03-verification/verify_claim_ledger.py` |
+| §6.4 VM BPF-LSM | `experiments/results/vm_bpf_scoped_20261028/` | `audits/2026-11-03-verification/verify_scoped_source_snapshots.py` | `python audits/2026-11-03-verification/verify_scoped_source_snapshots.py` |
 | §6.3 concurrent cases, 80 trials + 40 negative controls | `experiments/results/concurrent_case_executor_20261028*/` | `audits/2026-11-03-verification/verify_concurrency_logic.py`, `verify_invariant_J.py` | `python audits/2026-11-03-verification/verify_invariant_J.py` |
 | §6.5 capability-matched (outcome parity + cost) | `experiments/results/fair_baseline_vm_20261028/matched_final/` | `experiments/fair_bpf_baseline/verify_fair_workload.py`, driven by `audits/2026-11-03-verification/verify_fair_bpf_nogate.py` | `python audits/2026-11-03-verification/verify_fair_bpf_nogate.py` |
 | §6.5 identity binding, 120 trials | `experiments/results/identity_binding_vm_formal_final2_20261028/` | the run's own `verify_identity_binding.py` (passes 120/120 against `trials_sha256`) | `cd experiments/results/identity_binding_vm_formal_final2_20261028 && python verify_identity_binding.py` |
 | §6.6.3 live agent | `experiments/results/agent_react_loop_20261029_*/` | `audits/2026-11-03-verification/verify_live_agent_replay.py` (recomputes denials, completion and transition invariants from each trial's step log) | `python audits/2026-11-03-verification/verify_live_agent_replay.py` |
 
+The VMware/BPF source snapshots are versioned separately under `experiments/source_snapshots/`; the snapshot verifier reports 5/5 per VMware schedule and 11/11 or 12/12 per BPF run. `verify_operation_results.py` and `verify_credential_results.py` enforce source-hash gates and require the matching recorded source generation; passing them on a drifted working tree is not expected.
 `verify_fair_bpf_nogate.py` neutralises **only** `verify_source_bundle` and prints the two statuses separately. The neutralisation is needed for the retired `results_formal_*` runs, whose records list an earlier generation of four harness files; it is not needed for the reported `results_matched_*` runs, whose 20 recorded source hashes all verify (checked directly: `verify_source_bundle` returns PASS for `results_matched_late_20261028` and `results_matched_fp10_20261028`, and fails on a harness entry for `results_formal_late_20261028`, the reported file depending on key order). It is a data check, not a provenance pass for the historical runs. All raw per-trial records, kernel logs, and intermediate audit ledgers are validated against their original SHA-256 hashes in `FILE_MANIFEST.json`.
 
 ## C. Claim ledger
@@ -55,7 +56,7 @@ Run from `archive/`:
 
 `basis` distinguishes `raw` (records re-read), `raw-verifier` (a shipped verifier was run), `summary` (a recorded aggregate was re-read, not recomputed), and `aggregate-pending` (grouped from saved outputs, no replay).
 
-Totals across the 95 entries — by basis: 17 `raw`, 3 `raw-verifier`, 71 `summary`, 4 `none` (retired); by status: 91 `PASS`, 4 `RETIRED`, 0 `MISMATCH`.
+Totals across the 95 entries — by basis: 19 `raw`, 3 `raw-verifier`, 69 `summary`, 4 `none` (retired); by status: 91 `PASS`, 4 `RETIRED`, 0 `MISMATCH`.
 
 The four retired entries are claims the paper no longer makes: three batch-signing numbers that survive only as terminal transcripts, and one live-agent recovery interval that cannot be recomputed because the step logs carry no timestamps.
 
@@ -79,11 +80,15 @@ and 5 unique files. The
 (`bench_opa_workload_bpf.py`, `core/independent_evidence.py`) and carries the same superseded values as
 `results_formal_*`; the other two harness files are not recorded there at all.
 
-`verify_source_bundle` skips a recorded path that is absent from the bundle and asserts only that at least
-one file was checked, so the returned count, not the PASS, is what bounds coverage. For each reported run
-the call returns 20 and the run records 20 source entries, so every recorded file was located and matched;
-in the retired generation the 16 non-harness entries match and the four harness entries differ, which is
-where the assertion stops.
+`verify_source_bundle` now fails on any recorded path that is absent from the bundle and requires
+`checked == len(source_sha256)`; a partial bundle cannot return PASS. For each reported run all 20 entries
+are located and matched; in the retired generation the 16 non-harness entries match and the four harness
+entries differ, which is where the assertion stops.
+
+**Cost-run boundary.** The exact `public_multi_case_manifest_20261028.json` is not distributed. The five
+source entries recorded by each cost run are present and hash-match (5/5), but `verify_cost()` cannot be
+run end-to-end from S1; S1 supports code-source verification and inspection of saved results, not full
+reconstruction of the cost-run input set.
 
 Minimal reproduction without the full verifier (the four harness files and `verify_fair_workload.py` ship
 in the archive under `experiments/fair_bpf_baseline/`):

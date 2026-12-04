@@ -43,7 +43,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from core.bsigner import BSigner, BehaviorEvent, EvidencePackage  # noqa: E402
-from core.governance import (  # noqa: E402
+from core.governance_multi import (  # noqa: E402
     EvidenceRejected,
     EvidenceVerifier,
     Governance,

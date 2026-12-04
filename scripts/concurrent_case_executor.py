@@ -15,7 +15,8 @@ import threading
 import time
 
 from core.bsigner import BSigner, BehaviorEvent
-from core.governance import EvidenceVerifier, Governance, State, Strategy
+from core.governance_multi import Governance, State, Strategy
+from core.governance import EvidenceVerifier
 from core.linux_dac import LinuxDACExecutor
 
 

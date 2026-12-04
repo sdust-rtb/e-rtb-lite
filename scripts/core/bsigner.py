@@ -6,13 +6,15 @@ BSigner - E-RTB-Lite 核心签名机模块
   B) 序列号连续性校验（严格单调递增）→ 抵御重放与乱序
   C) 哈希链递推 + Ed25519签名       → 抵御历史篡改与签名伪造
 
-TCB边界：本模块内的核心逻辑即为E-RTB-Lite的全部密码学信任根。
+签名核心；运行时、密码库、密钥部署与执行器另属可信依赖。
+v2 使用无歧义事件编码，并认证观测时间；不兼容旧实验的 v1 链。
 """
 
 import os
 import time
 import hmac
 import hashlib
+import json
 from dataclasses import dataclass, field
 from typing import Optional, Tuple, List
 
@@ -47,21 +49,39 @@ class BehaviorEvent:
     timestamp_ns: int = field(default_factory=time.time_ns)
 
     def feature_bytes(self) -> bytes:
-        return f"{self.syscall_type}|{self.target_resource}|{self.parameters}".encode()
+        if not all(isinstance(v, str) for v in
+                   (self.syscall_type, self.target_resource, self.parameters)):
+            raise ValueError("Event fields must be strings")
+        if type(self.timestamp_ns) is not int or self.timestamp_ns < 0:
+            raise ValueError("Invalid observation timestamp")
+        return json.dumps(
+            ["ERTB-EVENT-v2", self.syscall_type, self.target_resource,
+             self.parameters, self.timestamp_ns],
+            ensure_ascii=False, separators=(",", ":"),
+        ).encode("utf-8")
 
 
 @dataclass
 class EvidencePackage:
-    """签名证据包 E_t = <h_curr, seq, sigma_t>"""
+    """Evidence includes the signing timestamp and wire version."""
     h_curr: bytes
     seq: int
     sigma: bytes
     timestamp: float = field(default_factory=time.time)
+    version: int = 2
+
+    def signed_bytes(self) -> bytes:
+        if self.version != 2 or type(self.seq) is not int or self.seq < 0:
+            raise ValueError("Unsupported evidence version or sequence")
+        if len(self.h_curr) != 32 or self.timestamp != int(self.timestamp):
+            raise ValueError("Invalid hash or signing timestamp")
+        return (b"ERTB-EVIDENCE-v2\x00" + self.h_curr + self.seq.to_bytes(8, "big")
+                + int(self.timestamp).to_bytes(8, "big"))
 
 
 class BSigner:
     """
-    透明签名机（唯一TCB组件）
+    签名核心（不包含完整治理系统的可信依赖）
 
     内部持久化状态：
       h_prev      (32B)  哈希链当前状态
@@ -84,9 +104,9 @@ class BSigner:
         self._public_key = self._private_key.public_key()
 
         seed = os.urandom(32)
-        self.h_prev = hashlib.sha256(
-            f"{did}|{node_id}|{container_id}|".encode() + seed
-        ).digest()
+        identity = json.dumps(["ERTB-ANCHOR-v2", did, node_id, container_id],
+                              ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+        self.h_prev = hashlib.sha256(identity + seed).digest()
         self.h0 = bytes(self.h_prev)
 
         self.seq_exp: int = 0
@@ -138,21 +158,20 @@ class BSigner:
         ).digest()
 
         ts_int = int(time.time())
-        ts = ts_int.to_bytes(8, "big")
-        sigma = self._private_key.sign(h_curr + seq.to_bytes(8, "big") + ts)
+        pkg = EvidencePackage(h_curr=h_curr, seq=seq, sigma=b"", timestamp=float(ts_int))
+        pkg.sigma = self._private_key.sign(pkg.signed_bytes())
 
         self.h_prev = h_curr
         self.seq_exp += 1
         self.sign_count += 1
 
-        return EvidencePackage(h_curr=h_curr, seq=seq, sigma=sigma, timestamp=float(ts_int))
+        return pkg
 
     @staticmethod
     def verify_evidence(pkg: EvidencePackage, public_key_bytes: bytes) -> bool:
-        pk = Ed25519PublicKey.from_public_bytes(public_key_bytes)
-        ts = int(pkg.timestamp).to_bytes(8, "big")
         try:
-            pk.verify(pkg.sigma, pkg.h_curr + pkg.seq.to_bytes(8, "big") + ts)
+            pk = Ed25519PublicKey.from_public_bytes(public_key_bytes)
+            pk.verify(pkg.sigma, pkg.signed_bytes())
             return True
         except Exception:
             return False
