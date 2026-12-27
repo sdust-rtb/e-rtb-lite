@@ -1,9 +1,24 @@
 # E-RTB Lite — Reproducibility Artifact
 
 **Paper:** Runtime Permission Governance for Autonomous Agents under Delayed Adjudication (target: CCPE)
-Per-trial records are shipped as Supporting Information S1 (the `experiments/` and `audits/` trees); this repository holds the verifiers, manifest and claim ledger. `VERIFY.md` maps each reported number to the file that verifies it and to the command that regenerates the check.
 
-This artifact contains the data, scripts, prompts, and configuration needed to reproduce the experiments reported in the paper. A machine-readable experiment index is in [`ARTIFACT_MANIFEST.json`](ARTIFACT_MANIFEST.json); note that the manifest is a **historical** inventory, not a current one — the current file inventory is `DATASET_INVENTORY_20261103.md` in S1.
+## Reproducing the second revision
+
+- [r4](https://github.com/sdust-rtb/e-rtb-lite/tree/ccpe-cpe-26-10446-r4) (commit `63e0ee9`) is the source snapshot cited in the manuscript. Use this commit for the Linux DAC and credential v2 source checks described in Supporting Information S1.
+- [r5](https://github.com/sdust-rtb/e-rtb-lite/tree/ccpe-cpe-26-10446-r5) publishes the two statistical scripts supplied with the second revision in S1. It also updates the verification guide and the LA1 and LA2 ledger entries for the three live-agent false-alarm batches. The experimental records are unchanged.
+
+Run the following commands at the repository root with Python 3.10 or later. Both checks use saved records and run offline once the dependencies are installed.
+
+```sh
+git switch --detach ccpe-cpe-26-10446-r5
+python -m pip install "numpy>=1.24" "scipy>=1.10"
+python audit/trial_clustered_ci.py
+python audit/recompute.py
+```
+
+The first command after installation checks the exposed-trial intervals and recovery statistics in Sections 6.2 and 6.5. The second recomputes the Table 6 error counts from votes. See [VERIFY.md](VERIFY.md) for expected results and separate instructions for the extracted S1 archive.
+
+S1 supplies additional experiment records and verifiers. Some results can only be checked against summaries. Individual AgentHarm records and the exact cost-run input manifest are withheld. [ARTIFACT_MANIFEST.json](ARTIFACT_MANIFEST.json) indexes historical experiments. S1 contains the submission inventory in `DATASET_INVENTORY_20261103.md` and file digests in `FILE_MANIFEST.json`.
 
 **Verification entry point:** [`VERIFY.md`](VERIFY.md) lists, per study, which file verifies which number and which command regenerates the check, together with the studies whose artefacts are *not* in this repository and the gaps that remain open. Per-claim status is in [`audit/verification/claim_ledger.json`](audit/verification/claim_ledger.json) (95 entries: 19 `raw`, 3 `raw-verifier`, 69 `summary`, 4 retired; 91 PASS, 0 MISMATCH).
 
@@ -15,15 +30,17 @@ The manuscript numbers its evaluation **§6.1–§6.6**; the `rq1/`–`rq4/` dir
 
 | Manuscript | Data | Verifier | Command |
 |---|---|---|---|
-| §6.2 RQ1 restriction during pending adjudication | `results/revalidated_linux_dac_20261026/` | `scripts/scripts/verify_operation_results.py` | `python scripts/scripts/verify_operation_results.py results/revalidated_linux_dac_20261026` |
+| §6.2 pending exposure and §6.5 recovery | `results/revalidated_linux_dac_20261026/` and `results/recovery_fair_20261026/` | `audit/trial_clustered_ci.py` | `python audit/trial_clustered_ci.py` |
 | §6.3 RQ2 concurrent cases and stale updates | S1 `experiments/results/concurrent_case_executor_20261028_v5/` | S1 `audits/2026-11-03-verification/verify_invariant_J.py`, `verify_concurrency_logic.py` | `python audits/2026-11-03-verification/verify_invariant_J.py` |
 | §6.4 RQ3 resource-scoped recovery | S1 `experiments/results/scoped_workflow_*`, `vm_scoped_workflow_20261028/`, `vm_bpf_scoped_20261028/` | S1 `verify_claim_ledger.py` (E1–E5, K1–K3), `verify_scoped_source_snapshots.py` | `python audits/2026-11-03-verification/verify_scoped_source_snapshots.py` |
 | §6.5 cost, capability-matched parity, identity binding | S1 `experiments/results/fair_baseline_vm_20261028/matched_final/`, `identity_binding_vm_formal_final2_20261028/` | S1 `verify_fair_bpf_nogate.py`; the identity run's own `verify_identity_binding.py` | `python audits/2026-11-03-verification/verify_fair_bpf_nogate.py` |
-| §6.6.1 credential and evidence integrity | `results/rq1_attack_results.json`, `results/credential_v2_20261026/` | `audit/recompute.py`, `scripts/scripts/verify_credential_results.py` | `python audit/recompute.py` |
-| §6.6.2 adjudication observations | `results/rq2_ambiguous_consensus.json`, `data/`; S1 `experiments/results/agentharm_jury_aggregate.json` | `audit/recompute.py`; AgentHarm is **aggregate-only** | `python audit/recompute.py` |
+| §6.6.1 credential and evidence integrity | `results/rq1_attack_results.json` (summary only), `results/credential_v2_20261026/` | S1 `README_VERIFY_R4.md` | `python recheck_r4.py /path/to/e-rtb-lite` from S1 |
+| §6.6.2 Table 6 | `data/arbitration_cases.json`, `results/rq2_jury_cases_raw.json` | `audit/recompute.py` | `python audit/recompute.py` |
 | §6.6.3 agent workflow integration | S1 `experiments/results/agent_react_loop_20261029_*/` | S1 `audits/2026-11-03-verification/verify_live_agent_replay.py` | `python audits/2026-11-03-verification/verify_live_agent_replay.py` |
 
-Commands in the S1 column run from the archive root; commands in the repository rows run from this repository. Python 3.10+ is required, and the two concurrency verifiers additionally need `cryptography` (`pip install cryptography`), which the governance state machine imports for Ed25519 signature checks.
+Run commands marked S1 from the extracted S1 root. The two concurrency verifiers require `cryptography`. The S1 helper `recheck_r4.py` requires Python 3.11+, Git, `cryptography` and a clone containing the r4 commit.
+
+The historical `rq2_bootstrap_mcnemar.json` is not the source of Table 6.
 
 ## Directory layout
 
@@ -34,18 +51,18 @@ The layout below indexes the historical experiment tree (the `rq1/`–`rq4/` dri
 | `ARTIFACT_MANIFEST.json` | Machine-readable index: each experiment → scripts, raw output, seed, paper section/table/figure, environment, hardware requirements |
 | `configs/` | Jury system prompt, user-prompt template, and the deterministic Rego violation-pattern set |
 | `data/` | 180-case arbitration dataset (+240 pool), synthetic behavior events, collusion pairs, raw observation entries |
-| `results/` | Raw JSON outputs for every experiment (RQ1–RQ4, dual-obs + bursty + common-cause, single-juror, cross-node, e2e) |
+| `results/` | Selected JSON records and summaries (RQ1–RQ4, dual-obs + bursty + common-cause, single-juror, cross-node, e2e) |
 | `scripts/` | Experiment drivers: `core/` (bsigner, data_gen), `rq1/`–`rq4/`, cross-node, e2e |
 | `figures/` | Figure-generation scripts (Fig 4 TikZ source, Fig 6/7/8/9 generators) |
 | `requirements.txt` | Python dependencies |
 
-## Environment
+## Historical experiment environment
 
 - **Local dev / CPU experiments:** x86_64, Python 3.9 (repo bytecode is cpython-39).
 - **eBPF experiments:** Linux host, **root + BCC**, Kernel ≥ 5.15 (Ubuntu 22.04 used).
 - **LLM (jury / e2e) experiments:** **NVIDIA A40, ≥ 48 GB** GPU memory, **vLLM v0.20.1**, serving `Qwen/Qwen2.5-3B-Instruct` and `THUDM/glm-4-9b-chat`; `DeepSeek-V3.2` via API for the without-Rego ablation. Decoding is **temperature = 0** (greedy) for deterministic verdicts; the homogeneous baseline uses temperature perturbation to break determinism.
 
-## Quick start
+## Historical experiment commands
 
 The commands below reproduce the **historical** RQ1–RQ4 harness. They are not the per-number checks used in the revised manuscript; for those, use the artifact map above or `VERIFY.md`.
 

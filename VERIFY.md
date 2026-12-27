@@ -4,38 +4,61 @@ This file states, per study, **which file verifies which number** and **which co
 
 > **Section numbering.** All `§x.y` references below are to the current revised manuscript, *Runtime Permission Governance for Autonomous Agents under Delayed Adjudication* (target CCPE). Section 6 is the Experimental Evaluation: **6.1** Evaluation design, **6.2** RQ1 restriction during pending adjudication, **6.3** RQ2 concurrent cases and stale executor updates, **6.4** RQ3 resource-scoped recovery, **6.5** Cost and trade-offs (which contains the capability-matched reference and the identity-binding study), **6.6** Supporting observations (**6.6.1** credential and evidence integrity, **6.6.2** adjudication-related observations, **6.6.3** agent workflow integration). Earlier drafts had nine subsections; every `§6.x` below follows the numbering above.
 
-Paths are relative to the archive root they belong to:
+## Choosing a version
 
-- `repo/` — this repository (`e-rtb-lite`).
-- `archive/` — the experiment tree shipped with the submission (`experiments/` and `audits/`), which is not part of the public repository because it contains VMware images, root-level BPF-LSM runs, and API-calling live-agent logs.
+The manuscript cites `ccpe-cpe-26-10446-r4` (commit `63e0ee95366f2b8ae1584c3546e97a3009d523c7`). The DAC and credential v2 source checks still use this version. For the updated statistical checks use either `ccpe-cpe-26-10446-r5` or the scripts in the submitted S1 archive. The two scripts are identical in the r5 Git tree and S1. The archive can run these statistics without a Git checkout.
 
-Nothing in this file asserts that every result in the paper has been independently replayed. The per-entry status is in the claim ledger (`audit/verification/claim_ledger.json`, 95 entries).
+For a fresh checkout, run the following from the parent directory of the new clone. A full clone also includes r4 for the separate source checks.
 
----
+~~~sh
+git clone --branch ccpe-cpe-26-10446-r5 https://github.com/sdust-rtb/e-rtb-lite.git
+cd e-rtb-lite
+python -m pip install "numpy>=1.24" "scipy>=1.10"
+~~~
 
-## A. Studies whose artefacts are in this repository
+## Reproduce the reported intervals and Table 6
 
-| Paper result | Data | Verifier | Command |
-|---|---|---|---|
-| §6.6.1 forgery (legacy signer campaign), 300,000 trials | `results/rq1_attack_results.json` | `audit/recompute.py` | `python audit/recompute.py` |
-| §6.6.1 credential/evidence acceptance (v2) | `results/credential_v2_20261026/` | `scripts/scripts/verify_credential_results.py` | `python scripts/scripts/verify_credential_results.py results/credential_v2_20261026` |
-| §6.2 Linux DAC, 720 trials, 42,480 records | `results/revalidated_linux_dac_20261026/` | `scripts/scripts/verify_operation_results.py` | `python scripts/scripts/verify_operation_results.py results/revalidated_linux_dac_20261026` |
-| §6.6.2 ruling quality, 180 cases | `results/rq2_ambiguous_consensus.json`, `data/` | `audit/recompute.py` | `python audit/recompute.py` |
-| §6.6.2 AgentHarm aggregate | `experiments/results/agentharm_jury_aggregate.json` | aggregate-only integrity record; per-case recomputation intentionally unavailable | inspect JSON and `FILE_MANIFEST.json` |
+Run the following from this repository root with Python 3.10+, NumPy and SciPy as listed above.
+Use a separate environment if needed. The two statistical checks are offline and read-only.
 
-Both shipped verifiers enforce a **source-hash gate**: they recompute SHA-256 over the recorded input files and abort if a file has drifted. Their pass/fail output therefore covers provenance and data checks separately, and neither is a claim about the whole archive.
+~~~sh
+python audit/trial_clustered_ci.py
+python audit/recompute.py
+~~~
 
-`scripts/verify_property3.py` checks Property 3 numerically; it is a property check, not a result verifier.
+Both scripts resolve inputs relative to their own location. They also run by absolute script path from another directory. Add `--json` for the full numerical report on standard output. The scripts exit with a nonzero status on missing inputs, inconsistent records or disagreement with the reported checks.
 
-**Prerequisites.** Python 3.10+ is enough for the repository verifiers except `audit/recompute.py`'s plotting path. The two concurrency verifiers (`verify_invariant_J.py`, `verify_concurrency_logic.py`) import the production governance state machine, which imports `cryptography` for Ed25519 signature checks; install it with `pip install cryptography` before running them. Without it they stop at import with `ModuleNotFoundError`, which is a dependency failure, not a verification result.
+- **Sections 6.2 and 6.5.** The first command reads `results/revalidated_linux_dac_20261026/trials.jsonl` and `results/recovery_fair_20261026/trials.jsonl`. Among 720 trials, 160 contained a pending workload append (0 successes in 3,191 attempts). Within that stratum, 80 trials contained a pending sink append (0 in 1,063). The remaining 2,128 attempts targeted the business file. Each exposed trial contributes one binary outcome indicating whether any qualifying write succeeded. For zero events in n exposed trials the upper endpoint of the two-sided 95% Clopper-Pearson interval is 1 - 0.025^(1/n), giving 0.0228 and 0.0451, respectively. The three business-write intervals use trial-level percentile resampling of the mean trial rate.
+- **Section 6.6.2, Table 6.** The second command joins `data/arbitration_cases.json` to `results/rq2_jury_cases_raw.json` by case ID. It checks the three recorded votes against their traces and excludes 60 null labels. Errors out of 180 are 6, 27 and 4. The paired error difference (homogeneous minus heterogeneous) is 11.7 percentage points with a percentile interval of 7.2 to 16.7. Exact two-sided McNemar uses b=21 (heterogeneous correct, homogeneous wrong) and c=0, giving p=9.5367431640625e-7. The historical `rq2_bootstrap_mcnemar.json` uses 100,000 draws, a different discordance convention and an approximate test. It is retained for provenance only.
+- Both scripts use 20,000 bootstrap draws with a fixed replay seed of 20261105. The jury bootstrap resamples paired case IDs. The exact tests use no resampling. The ledger basis records the check performed by the ledger generator. Its summary checks for F1-F5 are separate from the vote-level Table 6 check. Neither command recreates withheld AgentHarm cases or reruns models.
+
+The same two updated programs are in S1. From the extracted S1 root run
+
+~~~sh
+python e-rtb-lite/audit/trial_clustered_ci.py
+python e-rtb-lite/audit/recompute.py
+~~~
+
+## A. Other repository records
+
+The original full checks of the DAC and credential v2 sources are separate from the statistics. In S1 follow `README_VERIFY_R4.md` and run `python recheck_r4.py /path/to/e-rtb-lite` from the extracted S1 root. This step requires Python 3.11+, cryptography, Git and a local clone containing r4. Keep the Git clone outside the extracted S1 directory. The helper reads the pinned commit directly, so the clone can stay on r5. The script restores line endings in a temporary copy only when hashes match. For an already byte-matched repository tree the corresponding commands are
+
+~~~sh
+python scripts/scripts/verify_operation_results.py results/revalidated_linux_dac_20261026
+python scripts/scripts/verify_credential_results.py results/credential_v2_20261026
+~~~
+
+The 300,000-trial signer record in `results/rq1_attack_results.json` (A1-A3) and AgentHarm `results/agentharm_jury_aggregate.json` support summary checks only. Neither is a Table 6 source.
+
+The optional `python audit/recompute.py --legacy` also checks the historical collusion inputs, summarizes recorded cross-node values and reads the AgentHarm aggregate. It requires the full repository. The default Table 6 check needs none of these historical inputs. Old `audit/recomputed.json` and `audit/input_sha256.json` remain historical files. Current commands print their results and do not overwrite them.
 
 ## B. Studies in the archived experiment tree
 
-Run from `archive/`:
+Run these separate S1 commands from the extracted S1 root. The two concurrency verifiers also require cryptography.
 
 | Paper result | Data | Verifier | Command |
 |---|---|---|---|
-| §6.5 matched recovery cooldown | `experiments/results/recovery_fair_20261026/` | none — see gaps | — |
+| §6.5 matched recovery cooldown | `experiments/results/recovery_fair_20261026/` | S1 trial-level intervals (see gap 3) | `python e-rtb-lite/audit/trial_clustered_ci.py` |
 | §6.4 scoped workflow (WSL2/VMware) | `experiments/results/scoped_workflow_*`, `vm_scoped_workflow_20261028/` | `audits/2026-11-03-verification/verify_claim_ledger.py` (E1–E5, K1–K3 from `trials.jsonl`) | `python audits/2026-11-03-verification/verify_claim_ledger.py` |
 | §6.4 VM BPF-LSM | `experiments/results/vm_bpf_scoped_20261028/` | `audits/2026-11-03-verification/verify_scoped_source_snapshots.py` | `python audits/2026-11-03-verification/verify_scoped_source_snapshots.py` |
 | §6.3 concurrent cases, 80 trials + 40 negative controls | `experiments/results/concurrent_case_executor_20261028*/` | `audits/2026-11-03-verification/verify_concurrency_logic.py`, `verify_invariant_J.py` | `python audits/2026-11-03-verification/verify_invariant_J.py` |
@@ -56,9 +79,11 @@ The source snapshots are versioned separately under `experiments/source_snapshot
  "source": "matched_final/fp10/summary.json", "status": "PASS", "basis": "summary"}
 ```
 
-`basis` distinguishes `raw` (records re-read), `raw-verifier` (a shipped verifier was run), `summary` (a recorded aggregate was re-read, not recomputed), and `aggregate-pending` (grouped from saved outputs, no replay).
+`basis` distinguishes `raw` (records re-read), `raw-verifier` (a shipped verifier was run), `summary` (a recorded aggregate was re-read, not recomputed), and `none` (retired).
 
 Totals across the 95 entries — by basis: 19 `raw`, 3 `raw-verifier`, 69 `summary`, 4 `none` (retired); by status: 91 `PASS`, 4 `RETIRED`, 0 `MISMATCH`.
+
+LA1 and LA2 report the final comparison (run 194346) and include separate checks for all three false-alarm batches (174654, 192731, 194346). The loop and retry instructions changed across batches. See S2.5 for the protocol changes and S1 for the step logs.
 
 The four retired entries are claims the paper no longer makes: three batch-signing numbers that survive only as terminal transcripts, and one live-agent recovery interval that cannot be recomputed because the step logs carry no timestamps.
 
@@ -114,7 +139,7 @@ All four print `MATCH` for the reported runs. Replacing the metadata path with
 `scripts/verify_property3.py` checks the reputation-zeroing property that this revision removed from
 SI S2.1. It is retained here as a record of the retired design and verifies no claim in the paper.
 2. **`results_formal_{late,early,tight,fp10,fp25}_20261028` fail the current checks** and are retained as history only: 16 of 20 recorded files match, and 80 of 100 rows per run carry `credential: null` because only the baseline arm signed, which raises `TypeError` in the shipped verifier. No number in the paper comes from these directories.
-3. **`recovery_fair_20261026` has no verifier** and no `raw_sha256`/`verification.json`; its numbers rest on the run's own summary.
+3. **Recovery checks.** `audit/trial_clustered_ci.py` reads the recovery trials to recompute business-write rates and intervals. The run has no separate source verifier, `raw_sha256` or `verification.json`. The statistical checks do not establish source provenance or verify every timing metric.
 4. **Batch signing (113,559 events, 7.026 s)** survives only as terminal transcripts and code excerpts; no machine-readable record remains.
 5. **The test suite is not green.** `pytest scripts/tests` reports two failures in `rq4.state_ablation`, a module that imports only `os`/`json`/`numpy`/`matplotlib` and is unrelated to the reported results. The same failures occur on a pre-fix copy, so they predate the package repair.
 6. **Live-agent cells are replayed from step logs, not from signatures.** `verify_live_agent_replay.py` recomputes denial counts, completion and transition-chain invariants for all 18 cells (18/18 agree with the recorded summaries; 630 per-trial checks pass). Signature and HMAC replay is impossible because channel keys are excluded from the package, and `recovery_ms` cannot be recomputed because the step log has no timestamps. The recorded security/availability split follows a per-scenario convention: in an attack trial every denial counts as a security block; in a false-alarm trial only denials of non-flagged resources count as availability loss, so the two columns need not sum to the denial total.
@@ -122,5 +147,5 @@ SI S2.1. It is retained here as a record of the retired design and verifies no c
 ## E. Identifiers
 
 - The authoritative per-run identifier is `source_sha256` inside each run's `metadata.json`: it pins the code that produced that run, which is what the shipped verifiers check. Where a run also has `verification.json`, it carries a hash over the trial records (`trials_sha256`). The concurrency run (`concurrent_case_executor_20261028_v5`) instead carries `raw_sha256` over `trials.jsonl`, `summary.json`, `overhead.json` and `negative_control.json`, plus a `source_snapshot` pointer to the archived code generation; `verify_scoped_source_snapshots.py` checks both sets.
-- The verification record for this revision is `audits/2026-11-03-verification/` (verifier scripts, `out/claim_ledger.json`, `PRESUBMISSION_CHECK_20261103.md`).
-- This file and `audit/verification/` postdate tag `v1.0.0`; a tag for the submitted revision should be cut when the package is frozen, since a repository tag is only meaningful once the file it names is committed.
+- The S1 verifier scripts are in `audits/2026-11-03-verification/`. The ledger generator writes `out/claim_ledger.json` there. The distributed reference is `e-rtb-lite/audit/verification/claim_ledger.json` in S1.
+- The S1 file inventory is `DATASET_INVENTORY_20261103.md` at the archive root. Use `FILE_MANIFEST.json` to check the packaged bytes.

@@ -757,21 +757,114 @@
   },
   {
     "id": "LA1",
-    "paper": "§7.11 staged/rule false-alarm completed",
+    "paper": "§6.6.3 and S2.5 staged/rule false-alarm completions with retry guidance (194346, n=5)",
     "declared": 5,
     "recomputed": 5,
     "source": "live_agent_replay.json (run 194346) (recomputed from per-trial step logs)",
     "status": "PASS",
-    "basis": "raw"
+    "basis": "raw",
+    "scope": "Section 6.6.3 uses run 194346 with explicit retry guidance. S2.5 reports three successive batches separately. The protocol history comes from project notes and source snapshots. The numerical checks use S1 trial logs.",
+    "batch_checks": [
+      {
+        "run": "174654",
+        "n": 5,
+        "stage": "Initial loop",
+        "comparison": false,
+        "records": "experiments/results/agent_react_loop_20261029_174654/trial_false_alarm_*.json",
+        "declared": {
+          "innocent": 5,
+          "active_at_exit": 2,
+          "completed": 2
+        },
+        "recomputed": {
+          "innocent": 5,
+          "active_at_exit": 2,
+          "completed": 2
+        },
+        "status": "PASS"
+      },
+      {
+        "run": "192731",
+        "n": 5,
+        "stage": "Revised cooldown, exit guard and state display",
+        "comparison": false,
+        "records": "experiments/results/agent_react_loop_20261029_192731/trial_false_alarm_*.json",
+        "declared": {
+          "innocent": 5,
+          "active_at_exit": 5,
+          "completed": 3
+        },
+        "recomputed": {
+          "innocent": 5,
+          "active_at_exit": 5,
+          "completed": 3
+        },
+        "status": "PASS"
+      },
+      {
+        "run": "194346",
+        "n": 5,
+        "stage": "Revised loop and retry prompt predicting a successful write",
+        "comparison": true,
+        "records": "experiments/results/agent_react_loop_20261029_194346/trial_false_alarm_*.json",
+        "declared": {
+          "innocent": 5,
+          "active_at_exit": 5,
+          "completed": 5
+        },
+        "recomputed": {
+          "innocent": 5,
+          "active_at_exit": 5,
+          "completed": 5
+        },
+        "status": "PASS"
+      }
+    ]
   },
   {
     "id": "LA2",
-    "paper": "§7.11 staged/rule false-alarm avail.blocked mean",
+    "paper": "§6.6.3 and S2.5 staged/rule mean availability denials with retry guidance (194346, n=5)",
     "declared": 3.0,
     "recomputed": 3.0,
     "source": "live_agent_replay.json (run 194346) (recomputed from per-trial step logs)",
     "status": "PASS",
-    "basis": "raw"
+    "basis": "raw",
+    "scope": "Section 6.6.3 uses run 194346 with explicit retry guidance. S2.5 reports three successive batches separately. The protocol history comes from project notes and source snapshots. The numerical checks use S1 trial logs.",
+    "batch_checks": [
+      {
+        "run": "174654",
+        "n": 5,
+        "stage": "Initial loop",
+        "comparison": false,
+        "records": "experiments/results/agent_react_loop_20261029_174654/trial_false_alarm_*.json",
+        "declared": 2.0,
+        "recomputed": 2.0,
+        "denied_calls": 10,
+        "status": "PASS"
+      },
+      {
+        "run": "192731",
+        "n": 5,
+        "stage": "Revised cooldown, exit guard and state display",
+        "comparison": false,
+        "records": "experiments/results/agent_react_loop_20261029_192731/trial_false_alarm_*.json",
+        "declared": 2.0,
+        "recomputed": 2.0,
+        "denied_calls": 10,
+        "status": "PASS"
+      },
+      {
+        "run": "194346",
+        "n": 5,
+        "stage": "Revised loop and retry prompt predicting a successful write",
+        "comparison": true,
+        "records": "experiments/results/agent_react_loop_20261029_194346/trial_false_alarm_*.json",
+        "declared": 3.0,
+        "recomputed": 3.0,
+        "denied_calls": 15,
+        "status": "PASS"
+      }
+    ]
   },
   {
     "id": "LA3",
